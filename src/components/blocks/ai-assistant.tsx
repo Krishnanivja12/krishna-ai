@@ -25,6 +25,7 @@ import { useProjectModal } from "@/hooks/use-project-modal"
 import { projects } from "@/lib/project-data"
 import { SITE_METADATA } from "@/lib/site-metadata"
 import { Button } from "@/components/ui/button"
+import { drawerPanelVariants } from "@/lib/animations"
 import type { AgentAction, RetrievedSource } from "@/lib/portfolio-rag"
 
 interface ChatMessage {
@@ -322,7 +323,7 @@ export function AIAssistant() {
       <button
         ref={launcherRef}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-sm font-normal text-primary-foreground shadow-stripe-md transition-colors duration-150 hover:bg-primary-deep active:bg-primary-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-sm font-normal text-primary-foreground shadow-stripe-md transition-[transform,color,background-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:bg-primary-deep active:scale-[0.97] active:bg-primary-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         aria-label={isOpen ? "Close AI assistant" : "Open Ask AI assistant"}
         aria-expanded={isOpen}
       >
@@ -343,14 +344,14 @@ export function AIAssistant() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+            variants={drawerPanelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             role="dialog"
             aria-modal="false"
             aria-label="Krishna portfolio RAG assistant"
-            className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-50 flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-stripe-md transition-[width] duration-150 ${
+            className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-50 flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-stripe-md ${
               isExpanded ? "sm:w-[520px]" : "sm:w-[390px]"
             }`}
             style={{ maxHeight: "min(620px, calc(100dvh - 6.5rem))" }}

@@ -22,6 +22,7 @@ import { RESUMES } from "@/config/navigation-data"
 import { SITE_METADATA } from "@/lib/site-metadata"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { openAIAssistant } from "@/components/blocks/ai-assistant"
+import { modalPanelVariants } from "@/lib/animations"
 
 interface CommandItem {
   id: string
@@ -262,10 +263,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Command palette"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+            variants={modalPanelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             className="relative z-10 flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-card shadow-stripe-md"
           >
             {/* Search row */}

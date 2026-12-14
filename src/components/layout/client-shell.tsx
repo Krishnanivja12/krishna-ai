@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { MotionConfig } from "framer-motion"
 import { ScrollProgress } from "./scroll-progress"
 import { ModeProvider } from "@/hooks/use-mode"
 
@@ -11,7 +12,7 @@ const AIAssistant = dynamic(
 
 export function ClientShell({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <ScrollProgress />
       <ModeProvider>
         <div className="relative z-10 min-h-dvh w-full overflow-x-clip">
@@ -19,6 +20,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
         </div>
         <AIAssistant />
       </ModeProvider>
-    </>
+    </MotionConfig>
   )
 }

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
 import { useProjectModal } from "@/hooks/use-project-modal"
 import { useNavigationHub } from "@/contexts/navigation-hub-context"
+import { easePremium } from "@/lib/animations"
 
 const SECTION_INDEX = [
   { id: "home", num: "01", label: "INDEX" },
@@ -139,25 +140,25 @@ export function Navigation() {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-[160] transition-all duration-500 ${selectedProject ? "opacity-0 pointer-events-none -translate-y-full" : "opacity-100 pointer-events-auto translate-y-0"
+        className={`fixed top-0 left-0 right-0 z-[160] transition-[transform,opacity] duration-200 ease-out ${selectedProject ? "opacity-0 pointer-events-none -translate-y-full" : "opacity-100 pointer-events-auto translate-y-0"
           }`}
       >
         <div className="mx-auto max-w-7xl px-4 py-3 md:py-5 flex items-center justify-between gap-2 pointer-events-auto">
 
           {/* Logo + Active Section Telemetry */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -10 }}
             animate={{
               opacity: isOpen ? 0 : 1,
-              x: isOpen ? -20 : 0
+              x: isOpen ? -10 : 0
             }}
-            transition={{ duration: 0.4, ease: "easeInOut" }}
+            transition={{ duration: 0.2, ease: easePremium }}
             className={`flex items-center gap-2 ${isOpen ? "pointer-events-none" : ""}`}
           >
             <Link
               href="/"
               onClick={() => setIsOpen(false)}
-              className="group flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 shadow-stripe-sm hover:border-input transition-all duration-150"
+              className="group flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 shadow-stripe-sm transition-[transform,border-color,box-shadow] duration-150 hover:border-input active:scale-[0.98]"
             >
               <Terminal className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
               <span className="font-mono text-xs tracking-tight text-foreground font-medium">
@@ -174,9 +175,9 @@ export function Navigation() {
 
           {/* Cmd+K + Menu Toggle */}
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            transition={{ duration: 0.2, ease: easePremium }}
             className="flex items-center gap-2"
           >
             <Button

@@ -32,7 +32,7 @@ export function GlowCard({
   return (
     <Component
       className={cn(
-        "group relative overflow-hidden rounded-lg border border-border shadow-stripe-sm transition-all duration-150 hover:border-input hover:shadow-stripe-md",
+        "group relative overflow-hidden rounded-lg border border-border shadow-stripe-sm transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-input hover:shadow-stripe-md",
         !hasExplicitBg && "bg-card",
         className
       )}

@@ -7,7 +7,7 @@ import { Github, ExternalLink, Video, X, Layers, Info, Image as ImageIcon } from
 import { Project } from "@/lib/project-data"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { GitHubReadme } from "@/components/blocks/github-readme"
-import { headerReveal, characterContainer, staggerContainer } from "@/lib/animations"
+import { headerReveal, modalPanelVariants, staggerContainer } from "@/lib/animations"
 
 interface ProjectDetailModalProps {
   project: Project
@@ -38,55 +38,41 @@ export function ProjectDetailModal({ project, onClose, sourceRect: _sourceRect }
       />
 
       {/* Modal — responsive across mobile orientation & desktop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{
-          duration: 0.15,
-          ease: "easeOut",
-        }}
-        className="fixed inset-3 sm:inset-6 md:inset-8 lg:inset-auto lg:left-1/2 lg:top-1/2 lg:h-[85dvh] lg:w-[min(75vw,1280px)] lg:-translate-x-1/2 lg:-translate-y-1/2 z-[200] overflow-hidden flex flex-col rounded-xl shadow-stripe-md bg-card border border-border"
-        role="dialog"
-        aria-modal="true"
-        aria-label={project.title}
-      >
-        {/* Content */}
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 md:p-8 pointer-events-none">
         <motion.div
+          variants={modalPanelVariants}
           initial="hidden"
           animate="visible"
-          exit="hidden"
-          variants={staggerContainer}
-          className="relative w-full h-full flex flex-col"
+          exit="exit"
+          className="pointer-events-auto relative w-full h-full lg:h-[85dvh] lg:w-[min(75vw,1280px)] overflow-hidden flex flex-col rounded-xl shadow-stripe-md bg-card border border-border"
+          role="dialog"
+          aria-modal="true"
+          aria-label={project.title}
         >
-          {/* Header / Close */}
-          <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-border bg-card">
-            <motion.h2
-              variants={characterContainer}
-              className="flex flex-wrap font-mono text-xs md:text-sm font-medium uppercase text-foreground"
-            >
-              {project.title.split(" ").map((word, wordIdx) => (
-                <span key={wordIdx} className="inline-flex mr-[0.3em]">
-                  {word.split("").map((char, charIdx) => (
-                    <motion.span 
-                      key={charIdx} 
-                      variants={headerReveal}
-                      className="tracking-[0.1em]"
-                    >
-                      {char}
-                    </motion.span>
-                  ))}
-                </span>
-              ))}
-            </motion.h2>
-            <button
-              onClick={onClose}
-              aria-label="Close modal"
-              className="p-2 rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          {/* Content */}
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            variants={staggerContainer}
+            className="relative w-full h-full flex flex-col"
+          >
+            {/* Header / Close */}
+            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-border bg-card">
+              <motion.h2
+                variants={headerReveal}
+                className="font-mono text-xs md:text-sm font-medium uppercase tracking-[0.1em] text-foreground"
+              >
+                {project.title}
+              </motion.h2>
+              <button
+                onClick={onClose}
+                aria-label="Close modal"
+                className="p-2 rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground transition-[transform,colors] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
           <ScrollArea className="flex-1">
             <motion.div variants={staggerContainer} className="relative">
@@ -191,7 +177,7 @@ export function ProjectDetailModal({ project, onClose, sourceRect: _sourceRect }
                                 fill
                                 sizes="(max-width: 768px) 100vw, 400px"
                                 loading="lazy"
-                                className="object-cover transition-transform duration-700 group-hover/img:scale-110 gpu-layer"
+                                className="object-cover transition-transform duration-300 ease-out group-hover/img:scale-[1.03]"
                               />
                             </div>
                           ))}
@@ -214,6 +200,7 @@ export function ProjectDetailModal({ project, onClose, sourceRect: _sourceRect }
           </ScrollArea>
         </motion.div>
       </motion.div>
+      </div>
     </>
   )
 }

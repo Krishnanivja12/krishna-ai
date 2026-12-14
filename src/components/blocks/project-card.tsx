@@ -45,7 +45,7 @@ export const ProjectCard = memo(function ProjectCard({ project, index, onClick, 
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
-      className={`group relative flex flex-col gap-5 rounded-lg border bg-card px-5 py-6 md:p-6 lg:p-8 shadow-stripe-sm cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hover:border-input lg:hover:shadow-stripe-md ${isActive ? "border-input shadow-stripe-md" : "border-border"}`}
+      className={`group relative flex flex-col gap-5 rounded-lg border bg-card px-5 py-6 md:p-6 lg:p-8 shadow-stripe-sm cursor-pointer transition-[transform,border-color,box-shadow] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hover:-translate-y-0.5 lg:hover:border-input lg:hover:shadow-stripe-md ${isActive ? "border-input shadow-stripe-md" : "border-border"}`}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -67,7 +67,7 @@ export const ProjectCard = memo(function ProjectCard({ project, index, onClick, 
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.title} GitHub repository`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas-soft text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:bg-accent hover:text-primary"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas-soft text-muted-foreground transition-[transform,color,background-color,border-color] duration-150 hover:scale-105 hover:border-primary/40 hover:bg-accent hover:text-primary active:scale-95"
               >
                 <Github className="h-4 w-4" strokeWidth={1.5} />
               </a>
@@ -80,7 +80,7 @@ export const ProjectCard = memo(function ProjectCard({ project, index, onClick, 
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.title} live demo`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas-soft text-muted-foreground transition-colors duration-150 hover:border-primary/40 hover:bg-accent hover:text-primary"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas-soft text-muted-foreground transition-[transform,color,background-color,border-color] duration-150 hover:scale-105 hover:border-primary/40 hover:bg-accent hover:text-primary active:scale-95"
               >
                 <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
               </a>

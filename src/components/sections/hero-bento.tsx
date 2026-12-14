@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
 import { ArrowRight, Github, Linkedin, Mail, FileText } from "lucide-react"
 import { TerminalCard } from "../blocks/terminal-card"
+import { TiltShell } from "../blocks/tilt-shell"
 import { TechTicker } from "../blocks/tech-ticker"
 import { GlowCard } from "../blocks/glow-card"
 import { HeroMesh } from "../blocks/hero-mesh"
@@ -259,9 +260,11 @@ export function HeroBento({ index }: HeroBentoProps) {
         {/* Card 2 - Active Shell (Right, spans 2 rows) */}
         <motion.div
           variants={cinematicReveal}
-          className="hidden lg:flex flex-col lg:col-span-1 lg:row-span-2 min-h-[400px] overflow-hidden rounded-xl border border-[#2e2b8c] bg-brand-dark text-white shadow-stripe-md"
+          className="hidden lg:flex flex-col lg:col-span-1 lg:row-span-2 min-h-[400px]"
         >
-          <TerminalCard key={mode} />
+          <TiltShell className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[#2e2b8c] bg-brand-dark text-white shadow-stripe-md">
+            <TerminalCard key={mode} />
+          </TiltShell>
         </motion.div>
 
         {/* Card 3 - Status (Stripe Warm Cream Band) */}

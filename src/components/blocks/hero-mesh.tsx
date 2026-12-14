@@ -5,7 +5,7 @@ export function HeroMesh() {
       aria-hidden="true"
     >
       <svg
-        className="h-full w-full opacity-75 dark:opacity-30"
+        className="h-full w-full transform-gpu opacity-75 dark:opacity-30"
         viewBox="0 0 1440 440"
         preserveAspectRatio="none"
         fill="none"
