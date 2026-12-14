@@ -1,4 +1,5 @@
 import type React from "react"
+import { cn } from "@/lib/utils"
 
 interface GlowCardProps {
   children: React.ReactNode
@@ -25,9 +26,16 @@ export function GlowCard({
   void _glowOpacity
   void _enableTilt
 
+  // Omit default bg-card when caller supplies an explicit bg-* class (twMerge doesn't deduplicate custom color tokens like bg-canvas-cream).
+  const hasExplicitBg = /(?:^|\s)bg-/.test(className)
+
   return (
     <Component
-      className={`group relative overflow-hidden rounded-lg border border-border bg-card shadow-stripe-sm transition-all duration-150 hover:border-input hover:shadow-stripe-md ${className}`}
+      className={cn(
+        "group relative overflow-hidden rounded-lg border border-border shadow-stripe-sm transition-all duration-150 hover:border-input hover:shadow-stripe-md",
+        !hasExplicitBg && "bg-card",
+        className
+      )}
       style={style}
       {...rest}
     >
