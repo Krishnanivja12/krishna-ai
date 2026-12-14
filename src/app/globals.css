@@ -1,0 +1,194 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 210 64.9% 14.5%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 64.9% 14.5%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 64.9% 14.5%;
+    --primary: 247.7 98% 61%;
+    --primary-foreground: 0 0% 100%;
+    --primary-deep: 246 65% 51.8%;
+    --primary-press: 241.9 53% 35.9%;
+    --secondary: 210 50% 97.6%;
+    --secondary-foreground: 214.3 35% 23.5%;
+    --muted: 210 50% 97.6%;
+    --muted-foreground: 216.6 17.4% 46.1%;
+    --accent: 240 100% 96.7%;
+    --accent-foreground: 246 65% 51.8%;
+    --destructive: 340.9 75.4% 46.5%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 212.7 24.4% 91.2%;
+    --input: 210 45% 76.5%;
+    --ring: 247.7 98% 61%;
+    --canvas-soft: 210 50% 97.6%;
+    --canvas-cream: 38.2 62.3% 89.6%;
+    --brand-dark: 237.9 50% 22%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 211 60.8% 10%;
+    --foreground: 210 40% 98%;
+    --card: 214.7 51.4% 14.5%;
+    --card-foreground: 210 40% 98%;
+    --popover: 214.7 51.4% 14.5%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 243.9 100% 76.1%;
+    --primary-foreground: 211 60.8% 10%;
+    --primary-deep: 243 100% 72.5%;
+    --primary-press: 246 65% 51.8%;
+    --secondary: 212.9 45.1% 18%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 212.9 45.1% 18%;
+    --muted-foreground: 212.2 23.7% 66.1%;
+    --accent: 237.9 50% 22%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 340.9 75.4% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 212.9 45.1% 22.2%;
+    --input: 212.9 45.1% 28%;
+    --ring: 243.9 100% 76.1%;
+    --canvas-soft: 212.9 45.1% 14%;
+    --canvas-cream: 38.2 28% 17%;
+    --brand-dark: 237.9 50% 22%;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@layer components {
+  .glass-premium-bg {
+    @apply bg-card;
+  }
+
+  .shadow-stripe-sm {
+    box-shadow: rgba(0, 55, 112, 0.08) 0 1px 3px;
+  }
+
+  .shadow-stripe-md {
+    box-shadow: rgba(0, 55, 112, 0.08) 0 8px 24px, rgba(0, 55, 112, 0.04) 0 2px 6px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground relative;
+    font-feature-settings: "ss01";
+  }
+
+  ::selection {
+    background-color: hsla(var(--primary) / 0.16);
+    color: hsl(var(--foreground));
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 2147483646;
+  outline: 100vmax solid transparent;
+}
+
+/* ─── Performance Utilities ────────────────────────────────── */
+
+/* Disable ALL backdrop-blur on mobile (<768px) — this is the #1 GPU killer */
+@media (max-width: 767px) {
+  .backdrop-blur-sm,
+  .backdrop-blur,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-3xl {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* GPU acceleration hints — apply to scroll-animated elements */
+.gpu-layer {
+  transform: translateZ(0);
+  will-change: transform, opacity;
+}
+
+.gpu-layer-paint {
+  will-change: transform;
+  contain: layout style;
+}
+
+/* Reduce animation quality on low-end devices */
+.low-performance *,
+html.a11y-reduced-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* ─── Accessibility Overrides ─────────────────────────────── */
+
+/* Smooth transition for text size changes */
+/* Prevents browser's native anchor jump from shifting the root UI shell */
+html,
+body {
+  transition: font-size 0.3s ease;
+}
+
+/* High Contrast: force muted-foreground to match foreground */
+html.a11y-high-contrast {
+  --muted-foreground: var(--foreground);
+}
+
+/* Large Text: bump base font from 16px → 18px */
+html.a11y-large-text {
+  font-size: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes shell-enter {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .shell-enter {
+    animation: shell-enter 150ms ease-out both;
+  }
+}
