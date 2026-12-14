@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import { RefreshCcw, SearchX } from "lucide-react"
 
 import { projects } from "@/lib/project-data"
@@ -10,7 +10,6 @@ import { Footer } from "@/components/layout/footer"
 import { fadeUpVariant, cinematicGrid, cardVariantRight, cardVariantLeft } from "@/lib/animations"
 import { useProjectModal } from "@/hooks/use-project-modal"
 import { ProjectCard } from "@/components/blocks/project-card"
-import { ProjectDetailModal } from "@/components/blocks/project-detail-modal"
 import { SectionHeader } from "@/components/layout/section-header"
 import { PremiumBackButton } from "@/components/ui/premium-back-button"
 import { FilterBar } from "@/components/blocks/filter-bar"
@@ -28,7 +27,7 @@ const modeFilters = [
 export function ProjectsPageContent() {
   const { isOpen: isNavHubOpen } = useNavigationHub()
   const [activeFilter, setActiveFilter] = useState("all")
-  const { selectedProject, sourceRect, openProject, closeProject } = useProjectModal()
+  const { openProject } = useProjectModal()
   const isMobile = useIsMobile()
   const scrollThreshold = 25
   const isAtTop = useAtTopHighlight(isMobile, scrollThreshold)
@@ -156,13 +155,6 @@ export function ProjectsPageContent() {
       </main>
 
       <Footer />
-
-      {/* Project Detail Overlay */}
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectDetailModal project={selectedProject} onClose={closeProject} sourceRect={sourceRect} />
-        )}
-      </AnimatePresence>
     </>
   )
 }

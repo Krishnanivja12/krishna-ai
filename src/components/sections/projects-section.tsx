@@ -1,6 +1,6 @@
 "use client"
 
-import { AnimatePresence, motion } from "framer-motion"
+import { motion } from "framer-motion"
 import { ArrowRight, ArrowUpRight, Github } from "lucide-react"
 import { projects } from "@/lib/project-data"
 import Link from "next/link"
@@ -8,7 +8,6 @@ import { useMode } from "@/hooks/use-mode"
 import { cinematicReveal, staggerContainer } from "@/lib/animations"
 import { useProjectModal } from "@/hooks/use-project-modal"
 import { ProjectCard } from "@/components/blocks/project-card"
-import { ProjectDetailModal } from "@/components/blocks/project-detail-modal"
 import { useAutoHighlight, useIsMobile } from "@/hooks/use-mobile-view-effect"
 import { useRef } from "react"
 import { SectionHeader } from "../layout/section-header"
@@ -20,7 +19,7 @@ interface ProjectsSectionProps {
 
 export function ProjectsSection({ index }: ProjectsSectionProps) {
   const { mode } = useMode()
-  const { selectedProject, sourceRect, openProject, closeProject } = useProjectModal()
+  const { openProject } = useProjectModal()
   const isMobile = useIsMobile()
   const viewAllRef = useRef<HTMLDivElement | null>(null)
   const isViewAllActive = useAutoHighlight(viewAllRef, isMobile)
@@ -104,13 +103,6 @@ export function ProjectsSection({ index }: ProjectsSectionProps) {
             </a>
           </Button>
         </motion.div>
-
-        {/* Project Detail Overlay */}
-        <AnimatePresence>
-          {selectedProject && (
-            <ProjectDetailModal project={selectedProject} onClose={closeProject} sourceRect={sourceRect} />
-          )}
-        </AnimatePresence>
 
       </div>
     </section>

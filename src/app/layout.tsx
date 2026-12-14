@@ -7,6 +7,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { AccessibilityProvider } from "@/contexts/accessibility-context"
 import { NavigationHubProvider } from "@/contexts/navigation-hub-context"
+import { ProjectModalProvider } from "@/contexts/project-modal-context"
 import { ClientShell } from "@/components/layout/client-shell"
 import { ChromeEffects } from "@/components/layout/chrome-effects"
 
@@ -138,10 +139,12 @@ export default function RootLayout({
 				>
 					<AccessibilityProvider>
 						<NavigationHubProvider>
-							<ChromeEffects />
-							<ClientShell>
-								{children}
-							</ClientShell>
+							<ProjectModalProvider>
+								<ChromeEffects />
+								<ClientShell>
+									{children}
+								</ClientShell>
+							</ProjectModalProvider>
 						</NavigationHubProvider>
 					</AccessibilityProvider>
 				</ThemeProvider>

@@ -15,11 +15,13 @@ import {
   Sun,
   Moon,
   X,
+  Sparkles,
 } from "lucide-react"
 import { projects } from "@/lib/project-data"
 import { RESUMES } from "@/config/navigation-data"
 import { SITE_METADATA } from "@/lib/site-metadata"
 import { useScrollLock } from "@/hooks/use-scroll-lock"
+import { openAIAssistant } from "@/components/blocks/ai-assistant"
 
 interface CommandItem {
   id: string
@@ -144,6 +146,18 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
     const resumeHref = RESUMES[0]?.href
     const actionItems: CommandItem[] = [
+      {
+        id: "act-ask-ai",
+        group: "Actions",
+        label: "Ask Krishna's AI Agent",
+        meta: "RAG",
+        keywords: "ai assistant chat ask rag agent llm question",
+        icon: Sparkles,
+        run: () => {
+          close()
+          openAIAssistant()
+        },
+      },
       {
         id: "act-email",
         group: "Actions",
@@ -284,9 +298,23 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {/* Results */}
             <div className="max-h-[55vh] overflow-y-auto p-2" role="listbox">
               {groups.length === 0 ? (
-                <p className="px-3 py-8 text-center font-mono text-[11px] text-muted-foreground">
-                  No commands match &quot;{query}&quot;.
-                </p>
+                <div className="px-3 py-6 text-center">
+                  <p className="mb-3 font-mono text-[11px] text-muted-foreground">
+                    No commands match &quot;{query}&quot;.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = query.trim()
+                      close()
+                      openAIAssistant(q)
+                    }}
+                    className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-deep transition-colors duration-150"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    Ask Krishna.ai: &quot;{query.trim()}&quot;
+                  </button>
+                </div>
               ) : (
                 groups.map(({ group, entries }) => (
                   <div key={group} className="mb-2 last:mb-0">

@@ -1,231 +1,84 @@
 "use client"
 
 import { useState, useRef, useCallback, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { Bot, X, Send, Sparkles, MessageSquare } from "lucide-react"
+import { useRouter, usePathname } from "next/navigation"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import { AnimatePresence, motion } from "framer-motion"
+import {
+  Terminal,
+  X,
+  Send,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpRight,
+  Copy,
+  Check,
+  Sparkles,
+  Database,
+} from "lucide-react"
 import { useAccessibility } from "@/contexts/accessibility-context"
+import { useProjectModal } from "@/hooks/use-project-modal"
+import { projects } from "@/lib/project-data"
+import { SITE_METADATA } from "@/lib/site-metadata"
 import { Button } from "@/components/ui/button"
+import type { AgentAction, RetrievedSource } from "@/lib/portfolio-rag"
 
-interface Message {
+interface ChatMessage {
   id: string
   role: "user" | "assistant"
   content: string
-  timestamp: number
+  mode?: "groq-rag" | "local-rag"
+  latencyMs?: number
+  sources?: RetrievedSource[]
+  actions?: AgentAction[]
+  suggestions?: string[]
+  isStreaming?: boolean
 }
 
-let messageSeq = 0
-const nextMessageId = () => `msg-${++messageSeq}`
-
-const suggestedPrompts = [
-  "What are your core skills?",
-  "Tell me about your projects",
-  "What certifications do you have?",
-  "What is your education background?",
+const STARTER_PROMPTS = [
+  "Evaluate Krishna for an AI/ML role",
+  "How does his RAG & LangGraph stack work?",
+  "Mistral 7B QLoRA benchmarks",
+  "FastAPI latency & AWS deployment impact",
 ]
 
-const botResponses: Record<string, string> = {
-  "what are your core skills":
-    "I specialize in AI/ML engineering, full-stack development, and data architecture. My expertise spans:\n\n🧠 AI/ML: PyTorch, TensorFlow, Scikit-learn, XGBoost, CNNs, RNNs, LSTMs\n🤖 LLMs & GenAI: LangChain, Hugging Face, RAG Pipelines, LoRA/QLoRA, PEFT, Prompt Engineering\n⚙️ Backend & MLOps: FastAPI, Docker, RESTful APIs, Batch Inference, Model Versioning\n📊 Data & Cloud: Python, SQL, PostgreSQL, Pandas, NumPy, AWS EC2/S3, Git\n\nCheck out the Skills section for the full breakdown with category groupings!",
-  "show me your experience":
-    "Here's Krishna's professional experience:\n\n💼 AI/ML Engineer @ STEVE'S AI LAB (Apr 2026 - Present)\n   • Built GeoSpatial AI Platform — LangChain RAG, ChromaDB, Google Maps API, OpenStreetMap, 5+ REST APIs\n   • Engineered multi-step retrieval orchestration agent with LangGraph — reduced LLM hallucination by 40%\n   • Containerized with Docker, deployed on AWS EC2 — 99.2% uptime, monitored with Weights & Biases\n   • Fine-tuned LLMs with LoRA/QLoRA (Hugging Face PEFT) and GGUF/GPTQ quantization\n\n💼 Data Science Intern @ TECHIESHUBHDEEP IT SOLUTIONS (Apr 2025 - Jan 2026)\n   • Architected scalable AI APIs with FastAPI — reduced inference latency by 40%\n   • Built ML pipelines with Scikit-learn and XGBoost — improved model accuracy by 25%\n   • Designed CNN/RNN architectures for sentiment analysis and NLP classification\n\n📚 Data Science Trainee @ ALMABETTER (Oct 2024 - Mar 2025)\n   • Delivered data-driven insights and forensic tech solutions for real-world scenarios\n   • Built expertise in EDA, statistical modeling, and applied ML through project-based training\n\nScroll to the Experience section for the full timeline with animations!",
-  "tell me about your projects":
-    "Krishna has built 7 featured projects spanning AI/ML, voice AI, multi-agent systems, and more — here's a quick overview:\n\n🔍 RAG Document Search System\n   Production-grade retrieval-augmented generation with FAISS vector DB, FastAPI, and LangChain for semantic document search and Q&A.\n\n💪 Fitness Mistral 7B — LLM Fine-Tuning\n   Fine-tuned Mistral 7B Instruct for fitness domain using LoRA/PEFT with 4-bit QLoRA quantization. Achieved BERTScore of 0.89.\n\n📄 Resume Analyzer\n   NLP-based resume screening with skill extraction, TF-IDF matching, and Streamlit frontend. Reduces manual HR screening effort.\n\n📝 LinkedIn Post Generator\n   AI-powered post generation tool with LangChain pipelines supporting professional, storytelling, and technical tones.\n\n🚀 ResearchFlow AI — Multi-Agent Research Assistant\n   Orchestrates 6 specialized AI agents (Search, Writer, Critic, Fact Checker, etc.) on free Groq Cloud LLMs to produce fact-checked research reports.\n\n🎤 Personalized Voice Assistant\n   AI-powered voice assistant with speech recognition, intent classification, and multi-turn conversation for hands-free task execution.\n\n🍵 LeetCode & Chill — DSA Practice Repository\n   Daily LeetCode practice with clean, well-commented Python solutions across Easy/Medium/Hard, covering Arrays, DP, Graphs, and more.\n\nHead to the Projects section for detailed descriptions and GitHub links!",
-  "download your resume":
-    "You can grab Krishna's AI/ML Resume from the Resume button in the hero section or the navigation menu.",
-  "what certifications do you have":
-    "Krishna holds 4 certifications:\n\n🎓 ChatGPT Prompt Engineering for Developers — DeepLearning.AI (Jul 2025)\n📊 Tata Group - Data Visualisation: Empowering Business with Effective Insights — Forage (Mar 2025)\n📈 Deloitte Australia - Data Analytics Job Simulation — Forage (Mar 2025)\n🖥️ Cisco Verified Data Analytics Essentials — Cisco Networking Academy (Mar 2025)\n\nThe Tata and Deloitte entries link to verified certificates. Check the Certifications section on the homepage for details.",
-  "what is your education background":
-    "Krishna is pursuing a Bachelor of Technology in Artificial Intelligence & Machine Learning at Shri Ram Group of College, Banmore, MP, India.\n\n🎯 Focus: AI, ML, NLP & Deep Learning\n💡 Approach: Shipping fine-tuned LLMs, RAG pipelines, and FastAPI services alongside coursework.\n\nHe also completed DeepLearning.AI's ChatGPT Prompt Engineering for Developers course.",
+const INITIAL_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content:
+    "Ask anything about Krishna's **RAG architectures, LLM fine-tuning, FastAPI deployments, or experience**. Replies are grounded against his live portfolio index with inspectable source scores.",
 }
 
-// Detailed project responses for individual project queries
-const projectDetails: Record<string, string> = {
-  "rag":
-    "🔍 RAG Document Search System\n\nA production-grade Retrieval-Augmented Generation system for semantic document search and intelligent question answering.\n\nTech Stack: Python, LangChain, FastAPI, FAISS, HuggingFace, BAAI/bge embeddings\nHighlights:\n• Implements end-to-end RAG pipeline — ingestion, chunking, embedding, retrieval, synthesis\n• Smart chunking strategies balancing size and overlap for optimal context preservation\n• Cosine similarity ranking with FAISS vector DB for fast approximate nearest-neighbor search\n• Asynchronous FastAPI endpoints for scalable document ingestion and query processing\n\n🔗 GitHub: github.com/Krishnanivja12/rag-document-search",
-  "mistral":
-    "💪 Fitness Mistral 7B — LLM Fine-Tuning\n\nFine-tuned the Mistral 7B Instruct model for the fitness domain using parameter-efficient techniques.\n\nTech Stack: Python, Mistral 7B, LoRA, QLoRA, PEFT, HuggingFace, PyTorch, bitsandbytes\nHighlights:\n• Applied LoRA adapters with 4-bit QLoRA quantization to minimize GPU memory usage\n• Achieved BERTScore of 0.89 — strong semantic alignment with reference fitness guidance\n• Full fine-tuning lifecycle: dataset prep, PEFT config, training, evaluation, model export\n• Fine-tuned on consumer-grade hardware through quantization and parameter-efficient methods\n\n🔗 GitHub: github.com/Krishnanivja12/fitness-mistral-7b",
-  "resume analyzer":
-    "📄 Resume Analyzer\n\nAn NLP-powered resume screening system that automates candidate-job matching.\n\nTech Stack: Python, NLP, Scikit-learn, Streamlit, Flask, SQLite, Pandas\nHighlights:\n• Extracts skills and experience from resumes using custom NLP pipelines\n• Computes semantic match scores against job descriptions using TF-IDF and cosine similarity\n• Provides actionable skill gap recommendations to reduce manual HR screening\n• Streamlit frontend with Flask backend and SQLite for persistent tracking\n\n🔗 GitHub: github.com/Krishnanivja12/resume-analyzer",
-  "linkedin":
-    "📝 LinkedIn Post Generator\n\nAn AI-powered tool for generating professional, engagement-optimized LinkedIn posts.\n\nTech Stack: Python, LangChain, LLMs, Prompt Engineering, Streamlit, CrewAI, GenAI\nHighlights:\n• Supports three tones: professional, storytelling, and technical\n• Structured prompt chaining for consistent, high-quality output\n• Customizable hooks, hashtags, and call-to-actions per post\n• Real-time streaming generation with one-click copy functionality\n\n🔗 GitHub: github.com/Krishnanivja12/Linkdin-Post-Genrator",
-  "researchflow":
-    "🚀 ResearchFlow AI — Multi-Agent Research Assistant\n\nAn open-source multi-agent research assistant that transforms any topic into a polished, fact-checked report in minutes. Orchestrates 6 specialized AI agents powered by free Groq Cloud LLMs.\n\nTech Stack: Python, LangChain, Groq, Streamlit, Multi-Agent, LLM, Web Scraping\nHighlights:\n• 6 agents: Search, Reader, Writer, Critic, Fact Checker, Summarizer\n• Structured data flow with real-time step execution in Streamlit UI\n• Fact-checking engine cross-references every claim against original sources\n• Cost-free operation using Groq Cloud models (Llama 3.2, Mixtral)\n• Downloadable Markdown reports with executive summaries\n\n🔗 GitHub: github.com/Krishnanivja12/ResearchFlow-Ai",
-  "voice assistant":
-    "🎤 Personalized Voice Assistant\n\nAn AI-powered voice assistant that responds to natural language voice commands, performs tasks, and provides relevant information through natural conversation.\n\nTech Stack: Python, Speech Recognition, NLP, Intent Classification, Audio Processing, Conversational AI\nHighlights:\n• Speech-to-text pipeline with intent classification and action execution\n• Multi-turn conversation with context preservation\n• Custom wake-word detection and noise filtering\n• Hands-free information retrieval and task automation\n\n🔗 GitHub: github.com/Krishnanivja12/Personalized-Voice-Assistant",
-  "leetcode":
-    "🍵 LeetCode & Chill — DSA Practice Repository\n\nA comprehensive data structures and algorithms practice repository documenting daily LeetCode problem-solving across Easy, Medium, and Hard difficulties.\n\nTech Stack: Python, Data Structures, Algorithms, Problem Solving\nHighlights:\n• Clean, well-commented solutions with time/space complexity analysis\n• Organized by difficulty: Easy, Medium, Hard\n• Covers Arrays, Two Pointers, Sorting, DP, Graphs, and more\n• Consistent 6-step problem-solving framework\n• Weekly schedule: Medium on weekdays, Easy + Hard revisits on Tue/Thu\n\n🔗 GitHub: github.com/Krishnanivja12/LeetCode-and-Chill",
-}
+let msgCounter = 0
+const createMsgId = () => `agent-msg-${++msgCounter}`
 
-const certificateDetails: Record<string, string> = {
-  "prompt engineering":
-    "🎓 ChatGPT Prompt Engineering for Developers\n   Issuer: DeepLearning.AI | Date: Jul 2025\n   Learned to build LLM-powered apps with best practices in prompt chaining, output parsing, and iterative refinement.",
-  "tata":
-    "📊 Tata Group - Data Visualisation: Empowering Business with Effective Insights\n   Issuer: Forage | Date: Mar 2025\n   🔗 Verified credential available on the About page.",
-  "deloitte":
-    "📈 Deloitte Australia - Data Analytics Job Simulation\n   Issuer: Forage | Date: Mar 2025\n   🔗 Verified credential available on the About page.",
-  "cisco":
-    "🖥️ Cisco Verified Data Analytics Essentials\n   Issuer: Cisco Networking Academy | Date: Mar 2025",
-}
-
-// ─── GroqCloud API Configuration ────────────────────────────
-// Uses free GroqCloud API with fastest available model
-// Get your free API key at https://console.groq.com/keys
-const GROQ_API_KEY = process.env.NEXT_PUBLIC_GROQ_API_KEY || ""
-const GROQ_MODEL = "llama-3.1-8b-instant" // Fastest Groq model (sub-100ms responses)
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-
-// ─── Portfolio Context ───────────────────────────────────────
-const PORTFOLIO_CONTEXT = `You are a helpful AI assistant for Krishna Nivja's portfolio website.
-You answer questions about Krishna's work, skills, experience, projects, and education.
-
-Portfolio Overview:
-- Name: Krishna Nivja
-- Title: AI/ML Engineer & Full-Stack Developer
-- Education: B.Tech in AI & ML at Shri Ram Group of College (pursuing)
-- Location: Gwalior, MP, India
-
-Key Skills: Python, PyTorch, TensorFlow, LangChain, FastAPI, RAG, LLM Fine-Tuning (LoRA/QLoRA), Docker, AWS
-
-Experience:
-1. AI/ML Engineer @ STEVE'S AI LAB (Apr 2026 - Present)
-   - Built GeoSpatial AI Platform with LangChain RAG, ChromaDB, Google Maps API
-   - Reduced LLM hallucination by 40% using LangGraph orchestration agent
-   - Deployed on AWS EC2 with Docker — 99.2% uptime
-   - Fine-tuned LLMs with LoRA/QLoRA, PEFT, GGUF/GPTQ quantization
-
-2. Data Science Intern @ TECHIESHUBHDEEP IT SOLUTIONS (Apr 2025 - Jan 2026)
-   - Reduced inference latency by 40% with FastAPI async processing
-   - Improved model accuracy by 25% with feature engineering
-   - Built CNN/RNN architectures for sentiment analysis
-
-3. Data Science Trainee @ ALMABETTER (Oct 2024 - Mar 2025)
-   - EDA, statistical modeling, applied ML
-
-Projects (7):
-1. RAG Document Search System - LangChain, FastAPI, FAISS, HuggingFace
-2. Fitness Mistral 7B - Fine-tuned with LoRA/QLoRA, BERTScore 0.89
-3. Resume Analyzer - NLP, Scikit-learn, Streamlit
-4. LinkedIn Post Generator - LangChain, CrewAI, GenAI
-5. ResearchFlow AI - 6-agent research assistant on Groq Cloud
-6. Personalized Voice Assistant - Speech recognition, intent classification
-7. LeetCode & Chill - DSA practice, Python solutions
-
-Certifications: ChatGPT Prompt Engineering (DeepLearning.AI), Tata Data Visualisation (Forage), Deloitte Data Analytics (Forage), Cisco Data Analytics Essentials
-
-Keep responses concise, friendly, and informative. Use bullet points for lists.`
-
-async function getGroqReply(message: string, history: { role: string; content: string }[]): Promise<string | null> {
-  if (!GROQ_API_KEY) return null
-
-  try {
-    const messages = [
-      { role: "system", content: PORTFOLIO_CONTEXT },
-      ...history.slice(-6).map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
-      { role: "user", content: message }
-    ]
-
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages,
-        max_tokens: 512,
-        temperature: 0.7,
-        stream: false
-      })
-    })
-
-    if (!response.ok) return null
-
-    const data = await response.json()
-    return data.choices?.[0]?.message?.content || null
-  } catch {
-    return null
-  }
-}
-
-function getLocalReply(message: string): string {
-  const lower = message.toLowerCase().trim()
-
-  // Check for certificate-specific queries
-  if (lower.includes("prompt engineering") || (lower.includes("deeplearning") && lower.includes("cert")))
-    return certificateDetails["prompt engineering"]
-  if ((lower.includes("tata") || lower.includes("forage")) && (lower.includes("cert") || lower.includes("data visualisation")))
-    return certificateDetails["tata"]
-  if (lower.includes("deloitte") && lower.includes("cert"))
-    return certificateDetails["deloitte"]
-  if (lower.includes("cisco") && lower.includes("cert"))
-    return certificateDetails["cisco"]
-
-  // Check for specific project names (MUST come before broad "project" keyword)
-  if (lower.includes("rag") || lower.includes("document search") ||
-      (lower.includes("document") && lower.includes("search") && lower.includes("qa")))
-    return projectDetails["rag"]
-  if (lower.includes("mistral") || lower.includes("fitness") ||
-      lower.includes("qlora") || lower.includes("lora"))
-    return projectDetails["mistral"]
-  if (lower.includes("resume analyzer") || (lower.includes("resume") && (lower.includes("analyz") || lower.includes("screen") || lower.includes("match") || lower.includes("nlp"))))
-    return projectDetails["resume analyzer"]
-  if (lower.includes("linkedin") || lower.includes("post generator") || lower.includes("content generation") || lower.includes("linkedin post"))
-    return projectDetails["linkedin"]
-  if (lower.includes("researchflow") || lower.includes("research flow") || lower.includes("researchmind") || lower.includes("multi-agent") || (lower.includes("research") && lower.includes("assistant")))
-    return projectDetails["researchflow"]
-  if (lower.includes("voice assistant") || lower.includes("voice command") || lower.includes("speech") || lower.includes("personalized voice"))
-    return projectDetails["voice assistant"]
-  if (lower.includes("leetcode") || lower.includes("dsa") || lower.includes("data structure") || lower.includes("algorithm") || lower.includes("chill"))
-    return projectDetails["leetcode"]
-
-  // Check for direct matches against botResponses keys
-  for (const [key, reply] of Object.entries(botResponses)) {
-    if (lower.includes(key)) return reply
-  }
-
-  // Check for certificates keyword
-  if (lower.includes("cert") || lower.includes("credential") || lower.includes("badge"))
-    return botResponses["what certifications do you have"]
-
-  // Check for education keyword
-  if (lower.includes("education") || lower.includes("college") || lower.includes("degree") || lower.includes("b.tech") || lower.includes("university") || lower.includes("academic"))
-    return botResponses["what is your education background"]
-
-  // Check for about keywords
-  if (lower.includes("about") || lower.includes("who is") || lower.includes("background") || lower.includes("bio")) {
-    return "Krishna Nivja is an AI/ML engineer focused on NLP, LLM fine-tuning (LoRA/QLoRA), RAG pipelines, and low-latency FastAPI inference APIs. He is currently pursuing a B.Tech in AI & ML and building systems that hold up outside a notebook."
-  }
-
-  // Check for keyword-based routing
-  if (lower.includes("skill") || lower.includes("tech") || lower.includes("stack"))
-    return botResponses["what are your core skills"]
-  if (lower.includes("experience") || lower.includes("work") || lower.includes("job") || lower.includes("intern"))
-    return botResponses["show me your experience"]
-  if (lower.includes("project"))
-    return botResponses["tell me about your projects"]
-  if (lower.includes("resume") || lower.includes("cv") || lower.includes("download"))
-    return botResponses["download your resume"]
-
-  return "That's a great question! Feel free to explore the sections above — my Skills, Experience, Projects, and About pages cover everything in detail. Or try one of the suggested prompts below!"
+export function openAIAssistant(prompt?: string) {
+  window.dispatchEvent(new CustomEvent("krishna:open-ai", { detail: { prompt } }))
 }
 
 export function AIAssistant() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { openProject } = useProjectModal()
+  const { reducedMotion } = useAccessibility()
+
   const [isOpen, setIsOpen] = useState(false)
-  const [messages, setMessages] = useState<Message[]>(() => [{
-    id: "welcome",
-    role: "assistant",
-    content: "Hey there! 👋 I'm Krishna's AI assistant. Ask me anything about his work, skills, or experience.",
-    timestamp: Date.now(),
-  }])
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE])
   const [input, setInput] = useState("")
-  const [isTyping, setIsTyping] = useState(false)
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [openTraceIds, setOpenTraceIds] = useState<Record<string, boolean>>({})
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [indexStats, setIndexStats] = useState({ projects: projects.length, roles: 3, certs: 4 })
+
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { reducedMotion } = useAccessibility()
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" })
@@ -236,75 +89,257 @@ export function AIAssistant() {
   }, [messages, scrollToBottom])
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 300)
-    }
+    if (!isOpen) return
+    const timer = setTimeout(() => inputRef.current?.focus(), 60)
+    return () => clearTimeout(timer)
   }, [isOpen])
 
-  const handleSend = useCallback(async (text: string) => {
-    const trimmed = text.trim()
-    if (!trimmed || isTyping) return
+  useEffect(() => {
+    fetch("/api/chat")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.stats) setIndexStats(data.stats)
+      })
+      .catch(() => {})
+  }, [])
 
-    const userMessage: Message = {
-      id: nextMessageId(),
-      role: "user",
-      content: trimmed,
-      timestamp: Date.now(),
-    }
-    setMessages((prev) => [...prev, userMessage])
-    setInput("")
-    setIsTyping(true)
-
-    try {
-      // Try GroqCloud API first (only if API key is configured)
-      const groqReply = await getGroqReply(trimmed, messages.map(m => ({ role: m.role, content: m.content })))
-      
-      // Add a minimum typing delay for natural feel
-      const elapsed = Date.now() - userMessage.timestamp
-      const minDelay = 400
-      if (elapsed < minDelay) {
-        await new Promise(r => setTimeout(r, minDelay - elapsed))
-      }
-
-      const reply = groqReply || getLocalReply(trimmed)
-      const assistantMessage: Message = {
-        id: nextMessageId(),
-        role: "assistant",
-        content: reply,
-        timestamp: Date.now(),
-      }
-      setMessages((prev) => [...prev, assistantMessage])
-    } finally {
-      setIsTyping(false)
-    }
-  }, [isTyping, messages])
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
         e.preventDefault()
-        handleSend(input)
+        setIsOpen(false)
+        setTimeout(() => launcherRef.current?.focus(), 20)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [isOpen])
+
+  const sendMessage = useCallback(
+    async (rawText: string) => {
+      const trimmed = rawText.trim()
+      if (!trimmed || isStreaming) return
+
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+
+      const userMsg: ChatMessage = {
+        id: createMsgId(),
+        role: "user",
+        content: trimmed,
+      }
+      const assistantId = createMsgId()
+      const placeholder: ChatMessage = {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        isStreaming: true,
+      }
+
+      const historyPayload = messages
+        .filter((m) => m.id !== "welcome" && m.content.trim().length > 0)
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content }))
+
+      setMessages((prev) => [...prev, userMsg, placeholder])
+      setInput("")
+      setIsStreaming(true)
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: trimmed, history: historyPayload }),
+          signal: controller.signal,
+        })
+
+        if (!res.ok || !res.body) {
+          throw new Error("Chat request failed")
+        }
+
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ""
+
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split("\n")
+          buffer = lines.pop() ?? ""
+
+          for (const line of lines) {
+            const lineTrimmed = line.trim()
+            if (!lineTrimmed) continue
+            try {
+              const frame = JSON.parse(lineTrimmed) as
+                | {
+                    type: "meta"
+                    mode: "groq-rag" | "local-rag"
+                    latencyMs: number
+                    sources: RetrievedSource[]
+                  }
+                | { type: "delta"; text: string }
+                | {
+                    type: "done"
+                    mode: "groq-rag" | "local-rag"
+                    actions: AgentAction[]
+                    suggestions: string[]
+                  }
+
+              if (frame.type === "meta") {
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId
+                      ? {
+                          ...m,
+                          mode: frame.mode,
+                          latencyMs: frame.latencyMs,
+                          sources: frame.sources,
+                        }
+                      : m
+                  )
+                )
+              } else if (frame.type === "delta") {
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId
+                      ? { ...m, content: m.content + frame.text }
+                      : m
+                  )
+                )
+              } else if (frame.type === "done") {
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId
+                      ? {
+                          ...m,
+                          mode: frame.mode,
+                          actions: frame.actions,
+                          suggestions: frame.suggestions,
+                          isStreaming: false,
+                        }
+                      : m
+                  )
+                )
+              }
+            } catch {
+              // Skip partial JSON frame
+            }
+          }
+        }
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    content:
+                      "Unable to reach `/api/chat` right now. Browse the Projects or Experience sections directly above.",
+                    isStreaming: false,
+                  }
+                : m
+            )
+          )
+        }
+      } finally {
+        setIsStreaming(false)
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, isStreaming: false } : m))
+        )
       }
     },
-    [input, handleSend]
+    [isStreaming, messages]
   )
+
+  useEffect(() => {
+    const handleOpenEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ prompt?: string }>
+      setIsOpen(true)
+      const prompt = custom.detail?.prompt?.trim()
+      if (prompt) {
+        setTimeout(() => sendMessage(prompt), 60)
+      }
+    }
+    window.addEventListener("krishna:open-ai", handleOpenEvent)
+    return () => window.removeEventListener("krishna:open-ai", handleOpenEvent)
+  }, [sendMessage])
+
+  const handleReset = useCallback(() => {
+    abortRef.current?.abort()
+    setIsStreaming(false)
+    setOpenTraceIds({})
+    setMessages([INITIAL_MESSAGE])
+    inputRef.current?.focus()
+  }, [])
+
+  const handleAction = useCallback(
+    (action: AgentAction) => {
+      if (action.kind === "project-modal" && action.projectTitle) {
+        const match = projects.find((p) => p.title === action.projectTitle)
+        if (match) openProject(match)
+        return
+      }
+      if (action.kind === "open-url" && action.href) {
+        window.open(action.href, "_blank", "noopener,noreferrer")
+        return
+      }
+      if (action.kind === "copy-email") {
+        navigator.clipboard
+          ?.writeText(SITE_METADATA.social.email)
+          .then(() => {
+            setCopiedId(action.id)
+            setTimeout(() => setCopiedId(null), 1800)
+          })
+          .catch(() => {})
+        return
+      }
+      if (action.kind === "navigate" && action.href) {
+        const href = action.href
+        if (href.startsWith("/#") && pathname === "/") {
+          const id = href.slice(1)
+          document.querySelector(id)?.scrollIntoView({ behavior: "smooth" })
+        } else {
+          router.push(href)
+        }
+      }
+    },
+    [openProject, pathname, router]
+  )
+
+  const toggleTrace = (msgId: string) => {
+    setOpenTraceIds((prev) => ({ ...prev, [msgId]: !prev[msgId] }))
+  }
+
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id
 
   return (
     <>
-      {/* Floating button */}
+      {/* Stripe Pill Launcher */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-primary bg-primary text-primary-foreground shadow-stripe-md transition-colors duration-150 hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        aria-label={isOpen ? "Close AI assistant" : "Open AI assistant"}
+        ref={launcherRef}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-sm font-normal text-primary-foreground shadow-stripe-md transition-colors duration-150 hover:bg-primary-deep active:bg-primary-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        aria-label={isOpen ? "Close AI assistant" : "Open Ask AI assistant"}
+        aria-expanded={isOpen}
       >
         {isOpen ? (
-          <X className="h-5 w-5" strokeWidth={1.5} />
+          <>
+            <X className="h-4 w-4" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Close</span>
+          </>
         ) : (
-          <Bot className="h-5 w-5" strokeWidth={1.5} />
+          <>
+            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Ask AI</span>
+          </>
         )}
       </button>
 
-      {/* Chat panel */}
+      {/* Expandable Drawer */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -313,80 +348,197 @@ export function AIAssistant() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
             role="dialog"
-            aria-label="AI assistant"
-            className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-50 flex w-[calc(100vw-2rem)] sm:w-[360px] flex-col rounded-xl border border-border bg-card shadow-stripe-md overflow-hidden"
-            style={{ maxHeight: "min(600px, calc(100dvh - 6.5rem))" }}
+            aria-modal="false"
+            aria-label="Krishna portfolio RAG assistant"
+            className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-50 flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-stripe-md transition-[width] duration-150 ${
+              isExpanded ? "sm:w-[520px]" : "sm:w-[390px]"
+            }`}
+            style={{ maxHeight: "min(620px, calc(100dvh - 6.5rem))" }}
           >
-            {/* Header */}
-            <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-                <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.5} />
+            {/* Stripe Deep-Navy Console Header (#1c1e54) */}
+            <div className="flex items-center justify-between gap-2 bg-brand-dark px-4 py-3 text-white border-b border-[#2e2b8c]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <Terminal className="h-3.5 w-3.5 text-[#b9b9f9]" strokeWidth={1.75} />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-medium tracking-tight truncate">
+                    Krishna.ai · Portfolio Agent
+                  </span>
+                  <span className="font-mono text-[10px] text-[#b9b9f9] tabular-nums truncate">
+                    RAG_INDEX: {indexStats.projects} builds · {indexStats.roles} roles · {indexStats.certs} certs
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">AI Assistant</span>
-                <span className="font-mono text-[10px] text-muted-foreground">Powered by portfolio data</span>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded((v) => !v)}
+                  aria-label={isExpanded ? "Compact drawer" : "Expand drawer"}
+                  className="hidden sm:inline-flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  {isExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Reset conversation"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false)
+                    setTimeout(() => launcherRef.current?.focus(), 20)
+                  }}
+                  aria-label="Close AI assistant"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-              {messages.map((msg) => (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-background">
+              {messages.map((msg) => {
+                const isTraceOpen = Boolean(openTraceIds[msg.id])
+                const showActions =
+                  msg.role === "assistant" &&
+                  msg.id === lastAssistantId &&
+                  !msg.isStreaming &&
+                  ((msg.actions && msg.actions.length > 0) ||
+                    (msg.suggestions && msg.suggestions.length > 0))
+
+                return (
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground rounded-br-md"
-                        : "bg-muted/50 text-foreground rounded-bl-md"
+                    key={msg.id}
+                    className={`flex flex-col gap-2 ${
+                      msg.role === "user" ? "items-end" : "items-start"
                     }`}
                   >
-                    {msg.content}
-                  </div>
-                </motion.div>
-              ))}
+                    <div
+                      className={`max-w-[90%] rounded-lg px-3.5 py-2.5 text-[13.5px] leading-relaxed ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground rounded-br-xs"
+                          : "border border-border bg-canvas-soft text-foreground"
+                      }`}
+                    >
+                      {msg.role === "user" ? (
+                        <p>{msg.content}</p>
+                      ) : msg.content ? (
+                        <div className="prose-sm max-w-none space-y-2 [&_h3]:text-xs [&_h3]:font-semibold [&_h3]:tracking-tight [&_h3]:text-foreground [&_p]:text-[13px] [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:space-y-1 [&_li]:text-[13px] [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-card [&_code]:border [&_code]:border-border [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_th]:border [&_th]:border-border [&_th]:bg-card [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_td]:tabular-nums">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {msg.content}
+                          </ReactMarkdown>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-xs text-muted-foreground">
+                          Retrieving &amp; synthesizing...
+                        </span>
+                      )}
+                    </div>
 
-              {/* Typing indicator */}
-              {isTyping && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex justify-start"
-                >
-                  <div className="flex items-center gap-2 rounded-2xl rounded-bl-md bg-muted/50 px-4 py-3">
-                    <motion.span
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-                      className="h-2 w-2 rounded-full bg-muted-foreground/40"
-                    />
-                    <motion.span
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
-                      className="h-2 w-2 rounded-full bg-muted-foreground/40"
-                    />
-                    <motion.span
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-                      className="h-2 w-2 rounded-full bg-muted-foreground/40"
-                    />
-                  </div>
-                </motion.div>
-              )}
+                    {/* Inspectable Retrieval Trace Pill */}
+                    {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
+                      <div className="w-full max-w-[90%]">
+                        <button
+                          type="button"
+                          onClick={() => toggleTrace(msg.id)}
+                          aria-expanded={isTraceOpen}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 font-mono text-[10px] text-muted-foreground tabular-nums hover:border-primary/40 hover:text-foreground transition-colors duration-150"
+                        >
+                          <Database className="h-3 w-3 text-primary" strokeWidth={1.5} />
+                          <span>
+                            {msg.sources.length} sources · {msg.latencyMs ?? 1}ms · {msg.mode ?? "local-rag"}
+                          </span>
+                          {isTraceOpen ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                        </button>
 
-              {/* Suggested prompts (only show before first user message) */}
+                        {isTraceOpen && (
+                          <div className="mt-2 space-y-1.5 rounded-lg border border-border bg-card p-2.5 shadow-stripe-sm">
+                            {msg.sources.map((src) => (
+                              <div
+                                key={src.id}
+                                className="flex flex-col gap-0.5 border-b border-border last:border-b-0 pb-1.5 last:pb-0"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-medium text-foreground truncate">
+                                    {src.title}
+                                  </span>
+                                  <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 font-mono text-[9px] font-medium text-accent-foreground tabular-nums">
+                                    {Math.round(src.score * 100)}%
+                                  </span>
+                                </div>
+                                <p className="text-[11px] leading-snug text-muted-foreground line-clamp-2">
+                                  {src.excerpt}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Context-aware Action Pills + Follow-up Prompts */}
+                    {showActions && (
+                      <div className="flex flex-wrap gap-1.5 max-w-[92%]">
+                        {msg.actions?.map((act) => {
+                          const isCopied = copiedId === act.id
+                          return (
+                            <button
+                              key={act.id}
+                              type="button"
+                              onClick={() => handleAction(act)}
+                              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-accent px-2.5 py-1 text-[11px] font-medium text-accent-foreground hover:bg-primary hover:text-primary-foreground transition-colors duration-150"
+                            >
+                              {act.kind === "copy-email" ? (
+                                isCopied ? (
+                                  <Check className="h-3 w-3" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )
+                              ) : (
+                                <ArrowUpRight className="h-3 w-3" />
+                              )}
+                              <span>{isCopied ? "Email copied" : act.label}</span>
+                            </button>
+                          )
+                        })}
+                        {msg.suggestions?.slice(0, 2).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => sendMessage(s)}
+                            className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-1 text-[11px] text-secondary-foreground hover:border-input hover:bg-canvas-soft transition-colors duration-150"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+
+              {/* Starter Prompts */}
               {messages.length === 1 && (
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {isTyping ? null : suggestedPrompts.map((prompt) => (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {STARTER_PROMPTS.map((prompt) => (
                     <button
                       key={prompt}
-                      onClick={() => handleSend(prompt)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas-soft px-3 py-1.5 font-sans text-xs text-secondary-foreground hover:text-accent-foreground hover:border-primary/40 hover:bg-accent transition-colors duration-150"
+                      type="button"
+                      onClick={() => sendMessage(prompt)}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-canvas-soft px-3 py-1.5 text-xs text-secondary-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground transition-colors duration-150"
                     >
-                      <MessageSquare className="h-3 w-3" strokeWidth={1.5} />
-                      {prompt}
+                      <span>{prompt}</span>
                     </button>
                   ))}
                 </div>
@@ -395,32 +547,37 @@ export function AIAssistant() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input */}
-            <div className="border-t border-border px-4 py-3">
-              <div className="flex items-center gap-2 rounded-sm border border-input bg-card px-3 py-2 focus-within:border-primary transition-colors duration-150">
+            {/* Input Footer */}
+            <div className="border-t border-border bg-card px-4 py-3">
+              <div className="flex items-center gap-2 rounded-sm border border-input bg-background px-3 py-2 focus-within:border-primary transition-colors duration-150">
                 <input
                   ref={inputRef}
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Ask me anything..."
-                  className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
-                  disabled={isTyping}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault()
+                      sendMessage(input)
+                    }
+                  }}
+                  placeholder="Ask about RAG, Mistral, FastAPI..."
+                  className="flex-1 bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground outline-none"
+                  disabled={isStreaming}
                 />
                 <Button
                   size="icon"
-                  onClick={() => handleSend(input)}
-                  disabled={!input.trim() || isTyping}
+                  onClick={() => sendMessage(input)}
+                  disabled={!input.trim() || isStreaming}
                   aria-label="Send message"
-                  className="h-8 w-8 rounded-sm disabled:opacity-30 disabled:cursor-not-allowed transition-opacity duration-150"
+                  className="h-8 w-8 rounded-full disabled:opacity-40"
                 >
-                  <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               </div>
-              <p className="mt-1.5 text-center font-mono text-[9px] text-muted-foreground">
-                This AI responds based on Krishna&apos;s portfolio data
-              </p>
+              <div className="mt-1.5 flex items-center justify-between font-mono text-[9px] text-muted-foreground">
+              <span>Esc to close</span>
+              </div>
             </div>
           </motion.div>
         )}
